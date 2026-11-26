@@ -1,19 +1,21 @@
-import { z } from 'zod'
-
 export interface ChallengeResponse {
   title: string
   description: string
-  jobPost: string
+  companyPage: string
+  conditions: string[]
+  requirements: string[]
+  steps: string[]
   instructions: string[]
-  hints?: string[]
-  exampleInput?: any
-  exampleOutput?: any
+  privacyNotice: string
+  exampleInput: Record<string, unknown>
 }
 
 export interface ValidationResult {
   success: boolean
   message: string
-  hints?: string[]
+  // Field name -> what is wrong with it.
+  errors?: Record<string, string>
+  status?: 200 | 400 | 503
 }
 
 export interface JobChallenge {
@@ -21,5 +23,4 @@ export interface JobChallenge {
   level: string
   getChallenge(): ChallengeResponse
   validateSolution(data: unknown): Promise<ValidationResult>
-  getSchema(): z.ZodSchema
 }
