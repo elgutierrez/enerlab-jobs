@@ -90,7 +90,7 @@ describe('POST /junior-fullstack/apply', () => {
   })
 
   it.each([
-    ['ENERLAB_2026_MARIA.SOUZA', 'não use mais o ano'],
+    ['ENERLAB_2026_MARIA.SOUZA', 'Formato esperado'],
     ['ENERLAB_maria.souza', 'MAIÚSCULAS'],
     ['whatever', 'Formato esperado']
   ])('rejects secret %s with a hint', async (secret, hint) => {

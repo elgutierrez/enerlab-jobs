@@ -50,7 +50,6 @@ const Schema = z.object(
 
 function secretHint(secret: string, expected: string): string {
   if (secret.toUpperCase() === expected) return 'A parte do e-mail deve estar em MAIÚSCULAS.'
-  if (/^ENERLAB_\d{4}_/i.test(secret)) return 'O formato mudou: não use mais o ano.'
   return 'Formato esperado: ENERLAB_ seguido da parte do seu e-mail antes do @, em MAIÚSCULAS.'
 }
 
