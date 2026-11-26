@@ -62,7 +62,7 @@ export class JuniorFullstackChallenge implements JobChallenge {
     return {
       title: this.level,
       description:
-        'Você vai construir e manter as ferramentas internas da Enerlab: CRM, folha de pagamento, aplicações internas no Firebase, integrações e automação.',
+        'Você vai construir e manter as ferramentas internas da Enerlab, como o CRM e a folha de pagamento, além de integrações e automações.',
       companyPage: 'https://www.linkedin.com/company/enerlab',
       conditions: [
         'Salário mensal: R$ 4.294,52',
