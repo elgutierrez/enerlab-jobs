@@ -6,6 +6,11 @@ import { PRIVACY_NOTICE_PATH, PRIVACY_NOTICE_VERSION } from '../privacy.js'
 const BASE_URL = 'https://jobs.enerlab.io'
 const PRIVACY_URL = `${BASE_URL}${PRIVACY_NOTICE_PATH}`
 
+// Printed only next to the salary and hybrid lines, so sending it shows the candidate read them.
+export const CONDITIONS_KEY = '2DIAS-4294'
+
+const normalizeKey = (value: string) => value.replace(/\s+/g, '').toUpperCase()
+
 export function expectedSecret(email: string): string {
   return `ENERLAB_${email.trim().toLowerCase().split('@')[0].toUpperCase()}`
 }
@@ -41,7 +46,7 @@ const Schema = z.object(
         .optional()
     ),
     hasTypeScriptExperience: z.boolean(bool),
-    acceptsHybrid: z.boolean(bool),
+    conditionsKey: z.string(text).trim().max(100, 'Máximo de 100 caracteres'),
     acknowledgesPrivacyNotice: z.boolean(bool),
     secret: z.string(text).trim()
   },
@@ -65,9 +70,9 @@ export class JuniorFullstackChallenge implements JobChallenge {
         'Você vai construir e manter as ferramentas internas da Enerlab, como o CRM e a folha de pagamento, além de integrações e automações.',
       companyPage: 'https://www.linkedin.com/company/enerlab',
       conditions: [
-        'Salário mensal: R$ 4.294,52',
-        'Contratação CLT',
-        'Modelo híbrido, com dias presenciais no escritório da Av. Francisco Matarazzo, São Paulo – SP'
+        'Salário mensal: R$ 4.294,52 (CLT)',
+        'Modelo híbrido: 2 dias por semana no escritório da Av. Francisco Matarazzo, São Paulo – SP',
+        `Chave de candidatura: ${CONDITIONS_KEY}. Se você está de acordo com o salário e o modelo híbrido, envie essa chave no campo conditionsKey.`
       ],
       requirements: [
         'TypeScript na prática',
@@ -87,7 +92,7 @@ export class JuniorFullstackChallenge implements JobChallenge {
         'linkedinProfile: URL do seu perfil no LinkedIn (https://www.linkedin.com/in/...)',
         'githubProfile: URL do seu perfil no GitHub (opcional)',
         'hasTypeScriptExperience: true ou false (informativo, não elimina ninguém)',
-        'acceptsHybrid: true se você aceita o modelo híbrido',
+        'conditionsKey: a chave de candidatura que aparece junto ao salário e ao modelo híbrido',
         `acknowledgesPrivacyNotice: true depois de ler o aviso de privacidade em ${PRIVACY_URL}`,
         'secret: "ENERLAB_" seguido da parte do seu e-mail antes do @, em MAIÚSCULAS'
       ],
@@ -98,7 +103,7 @@ export class JuniorFullstackChallenge implements JobChallenge {
         linkedinProfile: 'https://www.linkedin.com/in/maria-souza',
         githubProfile: 'https://github.com/mariasouza',
         hasTypeScriptExperience: true,
-        acceptsHybrid: true,
+        conditionsKey: 'CHAVE_DE_CANDIDATURA',
         acknowledgesPrivacyNotice: true,
         secret: expectedSecret(exampleEmail)
       }
@@ -118,8 +123,8 @@ export class JuniorFullstackChallenge implements JobChallenge {
 
     const app = parsed.data
     const errors: Record<string, string> = {}
-    if (!app.acceptsHybrid) {
-      errors.acceptsHybrid = 'Esta vaga é híbrida; é preciso aceitar o modelo para seguir.'
+    if (normalizeKey(app.conditionsKey) !== CONDITIONS_KEY) {
+      errors.conditionsKey = 'Chave incorreta. Ela aparece nas condições da vaga, junto ao salário e ao modelo híbrido.'
     }
     if (!app.acknowledgesPrivacyNotice) {
       errors.acknowledgesPrivacyNotice = `Leia o aviso em ${PRIVACY_URL} e envie true.`

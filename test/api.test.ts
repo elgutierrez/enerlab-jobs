@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('../src/utils/notifications.js', () => ({ sendSlackNotification: vi.fn() }))
 
 import app from '../src/index.js'
+import { CONDITIONS_KEY } from '../src/jobs/junior-fullstack.js'
 import { sendSlackNotification } from '../src/utils/notifications.js'
 
 const slack = vi.mocked(sendSlackNotification)
@@ -13,7 +14,7 @@ const valid = {
   linkedinProfile: 'https://br.linkedin.com/in/maria-souza',
   githubProfile: 'https://github.com/mariasouza',
   hasTypeScriptExperience: false,
-  acceptsHybrid: true,
+  conditionsKey: CONDITIONS_KEY,
   acknowledgesPrivacyNotice: true,
   secret: 'ENERLAB_MARIA.SOUZA'
 }
@@ -54,11 +55,26 @@ describe('openings', () => {
 })
 
 describe('POST /junior-fullstack/apply', () => {
-  it('accepts the example from GET as-is', async () => {
+  it('accepts the example from GET once the conditions key is filled in', async () => {
     const example = (await (await app.request('/junior-fullstack/apply')).json()).exampleInput
-    const res = await post(example)
+    expect((await post(example)).status).toBe(400)
+    const res = await post({ ...example, conditionsKey: CONDITIONS_KEY })
     expect(res.status).toBe(200)
     expect(slack).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the conditions key only next to the salary and hybrid lines', async () => {
+    const job = await (await app.request('/junior-fullstack/apply')).json()
+    const keyLine = job.conditions.findIndex((c: string) => c.includes(CONDITIONS_KEY))
+    expect(job.conditions[keyLine - 2]).toContain('R$ 4.294,52')
+    expect(job.conditions[keyLine - 1]).toContain('2 dias por semana')
+    const { conditions, ...rest } = job
+    expect(JSON.stringify(rest)).not.toContain(CONDITIONS_KEY)
+  })
+
+  it('accepts the conditions key in any case and with stray spaces', async () => {
+    const res = await post({ ...valid, conditionsKey: ` ${CONDITIONS_KEY.toLowerCase().replace('-', ' - ')} ` })
+    expect(res.status).toBe(200)
   })
 
   it('accepts a valid application, normalizing the email', async () => {
@@ -87,6 +103,7 @@ describe('POST /junior-fullstack/apply', () => {
     expect(res.status).toBe(400)
     expect(body.errors.fullName).toBe('Campo obrigatório')
     expect(body.errors.secret).toBe('Campo obrigatório')
+    expect(body.errors.conditionsKey).toBe('Campo obrigatório')
   })
 
   it.each([
@@ -99,11 +116,12 @@ describe('POST /junior-fullstack/apply', () => {
     expect((await res.json()).errors.secret).toContain(hint)
   })
 
-  it('requires accepting the hybrid model and the privacy notice', async () => {
-    const res = await post({ ...valid, acceptsHybrid: false, acknowledgesPrivacyNotice: false })
+  it('requires the conditions key and the privacy notice, without leaking the key', async () => {
+    const res = await post({ ...valid, conditionsKey: 'true', acknowledgesPrivacyNotice: false })
     const body = await res.json()
     expect(res.status).toBe(400)
-    expect(Object.keys(body.errors).sort()).toEqual(['acceptsHybrid', 'acknowledgesPrivacyNotice'])
+    expect(Object.keys(body.errors).sort()).toEqual(['acknowledgesPrivacyNotice', 'conditionsKey'])
+    expect(JSON.stringify(body)).not.toContain(CONDITIONS_KEY)
   })
 
   it('returns 503 when Slack fails, so the candidate retries', async () => {
